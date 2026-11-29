@@ -1,0 +1,23 @@
+# Source maintenance rules
+- Keep this deliverable as the existing standalone static frontend; the host workspace is not an infrastructure migration.
+- Keep the Spring Boot endpoint and DTO contracts authoritative; backend changes live only in the backend repository, never as patch files here.
+- Send changed editable profile fields only so independent concurrent edits and system-managed data remain safe.
+- Share a single in-flight refresh operation and authenticated download helper so token rotation and file flows use the same session semantics.
+- Keep contract regression tests next to the delivered frontend tests so archive recipients can reproduce them without a framework migration.
+- Keep a single STOMP connection per session (opened after login) for chat topics and /user/queue/notifications; all incoming chat messages go through mergeMessages for id-based de-duplication.
+- Stage 5 screens (directory, public profile, reviews summary, categories, own skills/portfolio, admin catalogue) live in js/stage5.js, loaded between features.js and reports.js; tests load scripts in the same order.
+- Page filters that should survive reload and sharing live in the hash query (`#page?query`), parsed by splitHash/applyHashQuery; state.page never contains the query.
+- Admin and role-dependent controls read the role only from GET /users/me (state.me), never from localStorage; the backend authorizes every call.
+- New UI text is written in Russian and added to js/i18n.js with Tajik and English; backend English error messages are mapped to Russian phrases through errText before display.
+
+- Stage 9 identity verification screens (own page, admin queue/review/account) live in js/identity.js, loaded between reports.js and app.js; every test loads the same script order.
+- The blue badge is rendered only by identityBadge(value === true) from backend identity fields; it is separate from verifiedBadge (contacts) and VIP, and admin document images are fetched only on an explicit click into revocable object URLs.
+- i18n translate() makes a single longest-match pass so translated output is never re-translated by shorter entries.
+- Stage 9.2 VIP screens and helpers (vipBadge, user VIP card, admin VIP management) live in js/vip.js, loaded between identity.js and app.js; the gold badge renders only from backend vip.active === true (or backend *Vip booleans) and never from identity data.
+- The messenger renders inside the dashboard layout ('chat' is a dashboard page) so the global sidebar and mobile nav stay mounted; conversation changes repaint only #messenger and keep the selected conversation in the hash (#chat?c=<id>).
+- Unread state in chat is device-local (last seen message id per conversation in localStorage) because the backend keeps no read markers; never show read receipts, typing or presence the backend does not provide.
+- Templates never use inline on*="…" handlers; they use data-on-<event>="…" run by js/events.js (delegated listeners + eval-free interpreter) so a strict CSP stays possible. Lexical globals needed by actions are exposed through window.TAJ_SCOPE.
+- Backend URLs come only from config.js (window.TAJ_API_BASE / TAJ_WS_BASE) via API_BASE in js/app.js; other scripts derive from API_BASE and never redefine it.
+- The projects page searches and paginates on the server (GET /projects with q/categoryId/budgetMin/budgetMax/sort/page/size); filters live in the hash, the browser never filters a downloaded list.
+- Button/tag/chip/category/nav-link base styles are defined once in css/premium.css; style.css keeps only layout and variants it alone defines. Labels must wrap (no nowrap on interactive text) and the header collapses by measured content width (fitHeader).
+- Layout regressions are checked with tests/visual/i18n_audit.py --overflow (ru/tg/en × 320/390/768/1366, pages, admin pages, modals) and accessibility with tests/visual/a11y_axe.py; both must report zero.
